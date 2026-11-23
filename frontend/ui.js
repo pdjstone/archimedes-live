@@ -14,6 +14,7 @@ import { notify, notifyFailure } from './notify.js'
 import { initMediaSession, setMediaSessionAlbum, setMediaSessionPaused } from './media-session.js'
 import { initFastForwardOverlay } from './fast-forward-overlay.js'
 import { setQuickstartSoftware, showQuickstart, closeQuickstart } from './quickstart.js'
+import { initTouchControls, updateTouchControls } from './touch-controls.js'
 
 const DISPLAY_MODES = Object.freeze({
 		0: 'DISPLAY_MODE_NO_BORDERS',
@@ -40,6 +41,7 @@ const offscreenCanvas = document.getElementById('canvas').transferControlToOffsc
 const emuAudio = new EmuAudio(searchParams.has('audiostats'));
 initMediaSession({pause: pauseEmulator, resume: resumeEmulator, changeTrack});
 initFastForwardOverlay(() => currentMachine?.softwareTitle);
+initTouchControls(() => currentMachine?.softwareId, searchParams.has('touchcontrols'));
 
 /*Branch-agnostic audio dump hook, used by selenium-scripts/fetch_audio_dump.py
   so that one script works against both the main and worker-refactor branches.
@@ -153,6 +155,7 @@ on('updateConfigUI', updateConfigUI);
 on('currentMachine', machine => {
   currentMachine = machine;
   machinePreset = currentMachine.preset;
+  updateTouchControls();
 });
 on('bootedToBasic', setBootedToBasic);
 on('changeLocationHash', changeLocationHash);

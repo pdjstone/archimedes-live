@@ -725,3 +725,110 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 @keyframes notice-in {
   from { opacity: 0; transform: translateY(8px); }
 }
+
+/* -- Touch controls (touch-controls.js) ----------------------------- */
+/* In the bars beside the picture in fullscreen: a touchpad on the left,
+   buttons on the right. --tc-side is the width of a bar */
+
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-family: sans-serif;
+  --tc-gap: max(10px, 3vh);
+  --tc-panel: #1b1f23;
+  --tc-line: #2f363d;
+  --tc-press: #f3a43a;
+}
+#touch-controls[hidden] { display: none; }
+
+.tc-side {
+  box-sizing: border-box;
+  width: var(--tc-side);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tc-gap);
+  padding: var(--tc-gap);
+}
+.tc-left  { padding-left:  max(var(--tc-gap), env(safe-area-inset-left, 0px)); }
+.tc-right { padding-right: max(var(--tc-gap), env(safe-area-inset-right, 0px)); }
+
+.tc-pad, .tc-btn {
+  pointer-events: auto;
+  touch-action: none;
+  box-sizing: border-box;
+  border: 1px solid var(--tc-line);
+  background-color: var(--tc-panel);
+  color: #e8ecef;
+}
+
+.tc-pad {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 5vh;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .07) 1px, transparent 1.5px);
+  background-size: 4vh 4vh;
+}
+.tc-pad.tc-active { border-color: #4ac0f3; }
+.tc-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11vh;
+  height: 11vh;
+  margin: -5.5vh 0 0 -5.5vh;
+  border-radius: 50%;
+  border: 2px solid #4ac0f3;
+  background: rgba(74, 192, 243, .15);
+  opacity: 0;
+  pointer-events: none;
+}
+.tc-pad.tc-active .tc-dot { opacity: 1; }
+.tc-pad .tc-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4vh;
+  text-align: center;
+  color: #8b949c;
+}
+
+.tc-label {
+  font-weight: bold;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-size: max(10px, 3.4vh);
+  pointer-events: none;
+}
+
+.tc-row { display: flex; gap: var(--tc-gap); }
+.tc-btn {
+  appearance: none;
+  padding: 0;
+  font: inherit;
+  display: grid;
+  place-items: center;
+  border-radius: 4vh;
+}
+.tc-small { flex: 1 1 0; min-width: 0; height: 16vh; }
+.tc-small .tc-label { font-size: max(10px, 2.8vh); letter-spacing: .04em; }
+.tc-big {
+  flex: 1;
+  border-radius: 6vh;
+  border: 2px solid #3b4650;
+  background-image: linear-gradient(#232a30, #1a1f24);
+}
+.tc-big .tc-label { font-size: max(12px, 5vh); }
+.tc-btn.tc-down { background: var(--tc-press); border-color: var(--tc-press); color: #1a1206; }
+
+/* Not enough room beside the picture: go over its edges, see-through */
+#touch-controls.tc-overlap .tc-pad,
+#touch-controls.tc-overlap .tc-btn:not(.tc-down) { opacity: .55; }

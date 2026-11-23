@@ -165,6 +165,7 @@ All are read in `getPageBootParams()` in `frontend/ui.js`.
 | `ff` | milliseconds | Fast-forward that much emulated time from boot, with no video or sound. `ff=14400` reaches the RISC OS 3 desktop. |
 | `soundfilter` | `0`, `1` or `2` | Low-pass filter: 0 is the original, 2 the least filtering |
 | `mouse-capture` | `auto`, `force` or `never` | Mouse handling mode |
+| `touchcontrols` | (flag) | Show the experimental touch controls (`frontend/touch-controls.js`) in fullscreen without a touch screen. They're only for the titles hard-coded in `TOUCH_TITLES` (Lemmings) |
 | `showsoftwarebrowser` | (flag) | Open the software browser on load |
 | `dumpaudio` | `dur,delay` (seconds) | Record `dur` s of 48 kHz stereo audio, starting `delay` s of emulated time after boot (see below). |
 | `audiostats` | (flag) | Show audio stats over the display (`frontend/audio-stats-overlay.js`; tap for the full panel), and log `Audio stats: {...}` to the console every 5 s. Otherwise they're only logged when a glitch counter changes. |
