@@ -28,9 +28,13 @@ import { getEmuInput } from './emu_input.js'
 //    the bottom 48 black (the menu's scrolling banner reaches 463, the
 //    level's panel 447)
 //  - zones.directTouchFrom: where the panel starts
+//  - zones.directOffsetY: added to a direct touch's row, in display rows.
+//    Lemmings draws its picture 32 rows (16 of its pixels) lower than RISC OS
+//    expects, so its pointer, and what it clicks, is that far below the OS
+//    pointer position a direct touch gives
 const LEMMINGS = {
   crop: { top: 32 / 512, bottom: 464 / 512 },
-  zones: { directTouchFrom: 350 / 512, direct: 'hold' },
+  zones: { directTouchFrom: 350 / 512, direct: 'hold', directOffsetY: -32 },
 };
 const TOUCH_TITLES = new Map(Object.entries({
   'lemmings': LEMMINGS,
@@ -295,7 +299,7 @@ function initDirect(el) {
     // The canvas's box is the whole display, even where cropped
     let r = canvas.getBoundingClientRect();
     let x = (evt.clientX - r.left) * canvas.width / r.width;
-    let y = (evt.clientY - r.top) * canvas.height / r.height;
+    let y = (evt.clientY - r.top) * canvas.height / r.height + (config?.zones?.directOffsetY ?? 0);
     getEmuInput().sendAbsMouse(Math.round(Math.min(Math.max(x, 0), canvas.width)),
                                Math.round(Math.min(Math.max(y, 0), canvas.height)));
   };
