@@ -7,9 +7,11 @@
  *
  * For titles with zones, the touchpad and Select also reach onto the picture,
  * unseen: its left two thirds is touchpad and its right third Select, down to
- * directTouchFrom. Below that (Lemmings' skill panel) touches go to the
- * display as usual (EmulatorInput's direct touch, which points and clicks
- * where you touch).
+ * directTouchFrom. Below that (Lemmings' skill panel) touches point where
+ * they are: with zones.direct 'hold' Select is held while the finger is down
+ * (for buttons that repeat, such as Lemmings' release rate), otherwise
+ * they go to EmulatorInput's direct touch (tap for Select, long press for
+ * Menu, two fingers for Adjust).
  *
  * A title's crop cuts off rows of the display it leaves black, so the rest
  * can be bigger.
@@ -28,7 +30,7 @@ import { getEmuInput } from './emu_input.js'
 //  - zones.directTouchFrom: where the panel starts
 const LEMMINGS = {
   crop: { top: 32 / 512, bottom: 464 / 512 },
-  zones: { directTouchFrom: 350 / 512 },
+  zones: { directTouchFrom: 350 / 512, direct: 'hold' },
 };
 const TOUCH_TITLES = new Map(Object.entries({
   'lemmings': LEMMINGS,
@@ -53,7 +55,7 @@ const BUTTON_MIN_MS = 80;
 // Narrower side bars than this and the controls go over the picture's edges
 const MIN_SIDE_PX = 120;
 
-let container, controls, zones, getSoftwareId, forced;
+let container, controls, zones, direct, getSoftwareId, forced;
 let config = null;  // TOUCH_TITLES entry of the title shown, or null
 const coarseQuery = window.matchMedia('(pointer: coarse)');
 
@@ -67,6 +69,7 @@ export function initTouchControls(getId, force = false) {
   container = document.getElementById('display-container');
   controls = buildControls();
   zones = controls.querySelector('.tc-zones');
+  direct = controls.querySelector('.tc-zone-direct');
   container.appendChild(controls);
   container.addEventListener('fullscreenchange', () => {
     updateTouchControls();
@@ -91,6 +94,7 @@ export function updateTouchControls() {
   config = next;
   controls.hidden = !show;
   zones.hidden = !config?.zones;
+  direct.hidden = config?.zones?.direct != 'hold';
   if (!show)
     releaseAll();
   if (!config?.crop)
@@ -109,6 +113,7 @@ function buildControls() {
       <div class="tc-zone-pad"></div>
       <div class="tc-zone-click"></div>
     </div>
+    <div class="tc-zone-direct"></div>
     <div class="tc-side tc-left">
       <div class="tc-pad"><div class="tc-dot"></div><span class="tc-label">Move</span></div>
     </div>
@@ -126,6 +131,7 @@ function buildControls() {
   // over the picture: light up the pad, without the dot, which shows where
   // a finger is on the pad itself
   initPad(el.querySelector('.tc-zone-pad'), pad, 'tc-zone-active');
+  initDirect(el.querySelector('.tc-zone-direct'));
 
   for (let btn of el.querySelectorAll('.tc-btn')) {
     let set = btn.dataset.button ? down => setMouseButton(+btn.dataset.button, down)
@@ -177,6 +183,12 @@ function layout() {
       top: shownTop + 'px',
       width: pw + 'px',
       height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
+    });
+    Object.assign(direct.style, {
+      left: side + 'px',
+      top: shownTop + (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
+      width: pw + 'px',
+      height: (crop.bottom - config.zones.directTouchFrom) * ch * s + 'px',
     });
   }
 }
@@ -263,6 +275,58 @@ function initPad(el, visual, active, dot = null) {
     touched(evt);
     id = null;
     visual.classList.remove(active);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+// -- Direct touch, holding Select ---------------------------------------------
+
+/**
+ * The pointer goes where the finger is, and Select is held until it lifts.
+ * The press and release go through EmulatorInput's queue, which makes them
+ * last long enough to be seen, and presses after the pointer has moved.
+ */
+function initDirect(el) {
+  let id = null;
+  let canvas = document.getElementById('canvas');
+
+  let moveTo = evt => {
+    // The canvas's box is the whole display, even where cropped
+    let r = canvas.getBoundingClientRect();
+    let x = (evt.clientX - r.left) * canvas.width / r.width;
+    let y = (evt.clientY - r.top) * canvas.height / r.height;
+    getEmuInput().sendAbsMouse(Math.round(Math.min(Math.max(x, 0), canvas.width)),
+                               Math.round(Math.min(Math.max(y, 0), canvas.height)));
+  };
+
+  el.addEventListener('pointerdown', evt => {
+    touched(evt);
+    if (id !== null || !getEmuInput().mxPtr)
+      return;
+    id = evt.pointerId;
+    try { el.setPointerCapture(id); } catch (e) { }
+    moveTo(evt);
+    getEmuInput().touchPress(1);
+  });
+
+  el.addEventListener('pointermove', evt => {
+    if (evt.pointerId !== id)
+      return;
+    touched(evt);
+    // Hold the pointer still until the press has been seen
+    let input = getEmuInput();
+    if (input.buttonTimer && input.touchButtons != 1)
+      return;
+    moveTo(evt);
+  });
+
+  let end = evt => {
+    if (evt.pointerId !== id)
+      return;
+    touched(evt);
+    id = null;
+    getEmuInput().touchRelease();
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);

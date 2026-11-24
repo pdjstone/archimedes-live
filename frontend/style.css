@@ -841,10 +841,13 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   display: flex;
 }
 .tc-zones[hidden] { display: none; }
-.tc-zone-pad, .tc-zone-click {
+.tc-zone-pad, .tc-zone-click, .tc-zone-direct {
   pointer-events: auto;
   touch-action: none;
 }
+/* Below them, the panel: direct touch that holds Select */
+.tc-zone-direct { position: absolute; }
+.tc-zone-direct[hidden] { display: none; }
 .tc-zone-pad { flex: 2; }
 .tc-zone-click { flex: 1; }
 
