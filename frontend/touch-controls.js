@@ -5,16 +5,19 @@
  * smaller ones for Adjust (right click) and Escape. Your fingers stay off the
  * picture, so small things under the pointer stay visible.
  *
- * For titles with zones, the touchpad and Select also reach onto the picture,
- * unseen: its left two thirds is touchpad and its right third Select, down to
- * directTouchFrom. Below that (Lemmings' skill panel) touches point where
+ * For titles with zones, the touchpad also reaches onto the picture, unseen:
+ * its left quarter, down to directTouchFrom. The rest of the picture above
+ * that ignores touches. Below it (Lemmings' skill panel) touches point where
  * they are: with zones.direct 'hold' Select is held while the finger is down
  * (for buttons that repeat, such as Lemmings' release rate), otherwise
  * they go to EmulatorInput's direct touch (tap for Select, long press for
  * Menu, two fingers for Adjust).
  *
  * A title's crop cuts off rows of the display it leaves black, so the rest
- * can be bigger.
+ * can be bigger. The bars are at least MIN_SIDE_PX wide, going over the
+ * picture's edges when there's less room beside it.
+ *
+ * On showing, the touch areas light up, then fade.
  *
  * For now the titles that get them are hard-coded in TOUCH_TITLES; they'll
  * come from the software catalogue later. They show in fullscreen on a touch
@@ -58,8 +61,10 @@ const PAD_SPEED_FULL = 2.5;  // finger speed (CSS px/ms) that gets PAD_GAIN_MAX
 const BUTTON_MIN_MS = 80;
 // Narrower side bars than this and the controls go over the picture's edges
 const MIN_SIDE_PX = 120;
+// How much of the picture's width, from its left, is touchpad (with zones)
+const ZONE_PAD_WIDTH = 1 / 4;
 
-let container, controls, zones, direct, getSoftwareId, forced;
+let container, controls, zones, zonePad, direct, getSoftwareId, forced;
 let config = null;  // TOUCH_TITLES entry of the title shown, or null
 const coarseQuery = window.matchMedia('(pointer: coarse)');
 
@@ -73,6 +78,7 @@ export function initTouchControls(getId, force = false) {
   container = document.getElementById('display-container');
   controls = buildControls();
   zones = controls.querySelector('.tc-zones');
+  zonePad = controls.querySelector('.tc-zone-pad');
   direct = controls.querySelector('.tc-zone-direct');
   container.appendChild(controls);
   container.addEventListener('fullscreenchange', () => {
@@ -98,8 +104,9 @@ export function updateTouchControls() {
   config = next;
   controls.hidden = !show;
   zones.hidden = !config?.zones;
-  // the pad and Click reach onto the picture, so they're drawn open on that side
+  // the pad reaches onto the picture, so it's drawn open on that side
   controls.classList.toggle('tc-zoned', !!config?.zones);
+  hint(show);
   direct.hidden = config?.zones?.direct != 'hold';
   if (!show)
     releaseAll();
@@ -117,7 +124,7 @@ function buildControls() {
   el.innerHTML = `
     <div class="tc-zones">
       <div class="tc-zone-pad"></div>
-      <div class="tc-zone-click"></div>
+      <div class="tc-zone-none"></div>
     </div>
     <div class="tc-zone-direct"></div>
     <div class="tc-side tc-left">
@@ -138,14 +145,16 @@ function buildControls() {
   // a finger is on the pad itself
   initPad(el.querySelector('.tc-zone-pad'), pad, 'tc-zone-active');
   initDirect(el.querySelector('.tc-zone-direct'));
+  // the rest of the picture above the panel: touches there do nothing
+  el.querySelector('.tc-zone-none').addEventListener('pointerdown', touched);
+  // the hint stops at the first touch, so it doesn't hide the pressed look
+  el.addEventListener('pointerdown', () => el.classList.remove('tc-hint'), true);
 
   for (let btn of el.querySelectorAll('.tc-btn')) {
     let set = btn.dataset.button ? down => setMouseButton(+btn.dataset.button, down)
                                  : down => setKey(btn.dataset.key, down);
     let hold = makeHold(set, btn);
     hold.attach(btn);
-    if (btn.classList.contains('tc-big'))
-      hold.attach(el.querySelector('.tc-zone-click'));
   }
   return el;
 }
@@ -161,10 +170,8 @@ function layout() {
   let w = container.clientWidth, h = container.clientHeight;
   let cw = canvas.width || 640, ch = canvas.height || 512;
   let crop = config?.crop ?? { top: 0, bottom: 1 };
-  // Fit the rows shown in the screen, centred, with s CSS px per canvas pixel.
-  // A cropped picture is sized here, so it can leave room for the controls
-  let fitW = config?.crop ? Math.max(w - 2 * MIN_SIDE_PX, w / 2) : w;
-  let s = Math.min(fitW / cw, h / (ch * (crop.bottom - crop.top)));
+  // Fit the rows shown in the screen, centred, with s CSS px per canvas pixel
+  let s = Math.min(w / cw, h / (ch * (crop.bottom - crop.top)));
   let pw = cw * s;
   let shownTop = (h - ch * (crop.bottom - crop.top) * s) / 2;
   let side = (w - pw) / 2;
@@ -190,6 +197,7 @@ function layout() {
       width: pw + 'px',
       height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
     });
+    zonePad.style.width = pw * ZONE_PAD_WIDTH + 'px';
     Object.assign(direct.style, {
       left: side + 'px',
       top: shownTop + (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
@@ -197,6 +205,15 @@ function layout() {
       height: (crop.bottom - config.zones.directTouchFrom) * ch * s + 'px',
     });
   }
+}
+
+/** Lights up the touch areas, fading out (style.css), when they're shown. */
+function hint(show) {
+  controls.classList.remove('tc-hint');
+  if (!show)
+    return;
+  void controls.offsetWidth;   // so the animation starts again
+  controls.classList.add('tc-hint');
 }
 
 function uncrop() {

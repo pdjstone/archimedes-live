@@ -834,28 +834,26 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 .tc-big .tc-label { font-size: max(12px, min(5vh, var(--tc-side) * .15)); }
 .tc-btn.tc-down { background: var(--tc-press); border-color: var(--tc-press); color: #1a1206; }
 
-/* Over the picture, unseen: the left two thirds is touchpad, the right
-   third Select. touch-controls.js sets its position and height */
+/* Over the picture, unseen: the left quarter is touchpad, and the rest
+   ignores touches. touch-controls.js sets the sizes */
 .tc-zones {
   position: absolute;
   display: flex;
 }
 .tc-zones[hidden] { display: none; }
-.tc-zone-pad, .tc-zone-click, .tc-zone-direct {
+.tc-zone-pad, .tc-zone-none, .tc-zone-direct {
   pointer-events: auto;
   touch-action: none;
 }
 /* Below them, the panel: direct touch that holds Select */
 .tc-zone-direct { position: absolute; }
 .tc-zone-direct[hidden] { display: none; }
-.tc-zone-pad { flex: 2; }
-.tc-zone-click { flex: 1; }
+.tc-zone-pad { flex: none; }
+.tc-zone-none { flex: 1; }
 
-/* With zones, the pad and Click carry on over the picture, so they meet
-   its edge, open on that side: no padding, corners or border there */
+/* With zones, the pad carries on over the picture, so it meets its edge,
+   open on that side: no padding, corners or border there */
 #touch-controls.tc-zoned .tc-left { padding-right: 0; }
-#touch-controls.tc-zoned .tc-right { padding-left: 0; }
-#touch-controls.tc-zoned .tc-row { margin-left: var(--tc-gap); }
 #touch-controls.tc-zoned .tc-pad {
   border-right: none;
   border-top-right-radius: 0;
@@ -865,10 +863,35 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 #touch-controls.tc-zoned .tc-pad.tc-zone-active {
   box-shadow: inset 2px 0 0 #4ac0f3, inset 0 2px 0 #4ac0f3, inset 0 -2px 0 #4ac0f3;
 }
-#touch-controls.tc-zoned .tc-big {
-  border-left: none;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+
+/* On showing, the touch areas light up, then fade: the pad with its part of
+   the picture, and Click. Ended early by a touch (touch-controls.js) */
+#touch-controls.tc-hint .tc-pad { animation: tc-hint-pad 2.5s ease-in; }
+#touch-controls.tc-hint .tc-zone-pad { animation: tc-hint-zone 2.5s ease-in; }
+#touch-controls.tc-hint .tc-big { animation: tc-hint-big 2.5s ease-in; }
+@keyframes tc-hint-pad {
+  0%, 40% { border-color: #4ac0f3; background-color: #1d3542; }
+}
+@keyframes tc-hint-zone {
+  0%, 40% {
+    background-color: rgba(74, 192, 243, .22);
+    box-shadow: inset 0 2px 0 #4ac0f3, inset -2px 0 0 #4ac0f3, inset 0 -2px 0 #4ac0f3;
+  }
+  100% {
+    background-color: rgba(74, 192, 243, 0);
+    box-shadow: inset 0 0 0 transparent, inset 0 0 0 transparent, inset 0 0 0 transparent;
+  }
+}
+#touch-controls.tc-zoned.tc-hint .tc-pad { animation-name: tc-hint-pad-open; }
+@keyframes tc-hint-pad-open {
+  0%, 40% {
+    border-color: #4ac0f3; background-color: #1d3542;
+    box-shadow: inset 2px 0 0 #4ac0f3, inset 0 2px 0 #4ac0f3, inset 0 -2px 0 #4ac0f3;
+  }
+}
+/* over its gradient */
+@keyframes tc-hint-big {
+  0%, 40% { border-color: var(--tc-press); box-shadow: inset 0 0 0 100vmax rgba(243, 164, 58, .3); }
 }
 
 /* Not enough room beside the picture: go over its edges, see-through */
