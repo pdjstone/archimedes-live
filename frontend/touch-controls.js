@@ -67,10 +67,12 @@ const BUTTON_MIN_MS = 80;
 const MIN_SIDE_PX = 120;
 // How much of the picture's width, from its left, is touchpad (with zones)
 const ZONE_PAD_WIDTH = 1 / 4;
-// The magnifier: how much bigger than the picture it shows things, and how
-// far from the finger's centre it is (CSS px), to clear the finger
-const LOUPE_ZOOM = 3;
+// The magnifier: how much bigger than the picture it shows things, how far
+// from the finger's centre it is (CSS px), to clear the finger, and the
+// shortest time it's shown, so a quick tap shows what it touched
+const LOUPE_ZOOM = 2;
 const LOUPE_CLEAR_PX = 44;
+const LOUPE_MIN_MS = 500;
 
 let container, controls, zonePad, direct, reach, getSoftwareId, forced, getFrameLayout;
 // Whether the pad reaches onto the picture (for titles with zones),
@@ -125,7 +127,7 @@ export function updateTouchControls() {
   hint(show);
   if (!show) {
     releaseAll();
-    loupe.hide();
+    loupe.hide(true);
   }
   if (!config?.crop)
     uncrop();
@@ -397,12 +399,14 @@ function initDirect(el) {
 /**
  * A square showing a live copy of the picture around a point, LOUPE_ZOOM
  * times bigger, centred on it, so a finger doesn't hide what it's touching.
+ * It stays for at least LOUPE_MIN_MS, showing the result of a quick tap.
  * It's above the point, or below it when there's no room above. The pixels
  * come straight from the emulator's frame in the shared heap, each frame
  * while it's shown.
  */
 const loupe = (() => {
   let el, ctx, layout = null, layoutAt = 0, x = 0, y = 0, raf = 0;
+  let shownAt = 0, hideTimer = null;
   let src = document.createElement('canvas'), srcCtx = src.getContext('2d');
 
   // The frame's layout, asked for again now and then, as the mode can change
@@ -468,8 +472,11 @@ const loupe = (() => {
       el ??= controls.querySelector('.tc-loupe');
       ctx ??= el.getContext('2d');
       x = cx; y = cy;
+      clearTimeout(hideTimer);
+      hideTimer = null;
       if (el.hidden) {
         el.hidden = false;
+        shownAt = performance.now();
         let px = Math.round(el.clientWidth * devicePixelRatio);
         el.width = el.height = px;
         layoutAt = 0;
@@ -477,9 +484,17 @@ const loupe = (() => {
       }
       place();
     },
-    hide() {
+    // after LOUPE_MIN_MS from showing, unless now is set; live until then
+    hide(now = false) {
       if (!el || el.hidden)
         return;
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      let left = LOUPE_MIN_MS - (performance.now() - shownAt);
+      if (left > 0 && !now) {
+        hideTimer = setTimeout(() => loupe.hide(true), left);
+        return;
+      }
       el.hidden = true;
       cancelAnimationFrame(raf);
     },
