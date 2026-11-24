@@ -39,9 +39,15 @@ import { getEmuInput } from './emu_input.js'
 //    Lemmings draws its picture 32 rows (16 of its pixels) lower than RISC OS
 //    expects, so its pointer, and what it clicks, is that far below the OS
 //    pointer position a direct touch gives
+//  - zones.noLoupe: areas where a direct touch shows no magnifier, as
+//    [left, top, right, bottom] fractions of the display (Lemmings' minimap,
+//    where you drag to scroll the level)
 const LEMMINGS = {
   crop: { top: 32 / 512, bottom: 464 / 512 },
-  zones: { directTouchFrom: 350 / 512, direct: 'hold', directOffsetY: -32 },
+  zones: {
+    directTouchFrom: 350 / 512, direct: 'hold', directOffsetY: -32,
+    noLoupe: [[408 / 640, 396 / 512, 624 / 640, 450 / 512]],
+  },
 };
 const TOUCH_TITLES = new Map(Object.entries({
   'lemmings': LEMMINGS,
@@ -347,8 +353,16 @@ function initPad(el, visual, active, dot = null) {
  * last long enough to be seen, and presses after the pointer has moved.
  */
 function initDirect(el) {
-  let id = null;
+  let id = null, magnify = true;
   let canvas = document.getElementById('canvas');
+
+  // whether a touch here gets the magnifier (not in zones.noLoupe)
+  let wantsLoupe = evt => {
+    let r = canvas.getBoundingClientRect();
+    let x = (evt.clientX - r.left) / r.width, y = (evt.clientY - r.top) / r.height;
+    return !(config?.zones?.noLoupe ?? []).some(
+      ([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom);
+  };
 
   let moveTo = evt => {
     // The canvas's box is the whole display, even where cropped
@@ -367,14 +381,20 @@ function initDirect(el) {
     try { el.setPointerCapture(id); } catch (e) { }
     moveTo(evt);
     getEmuInput().touchPress(1);
-    loupe.show(evt.clientX, evt.clientY);
+    // a touch that starts on the minimap doesn't get it while it drags
+    magnify = wantsLoupe(evt);
+    if (magnify)
+      loupe.show(evt.clientX, evt.clientY);
+    else
+      loupe.hide(true);   // not even one lingering from a tap before
   });
 
   el.addEventListener('pointermove', evt => {
     if (evt.pointerId !== id)
       return;
     touched(evt);
-    loupe.show(evt.clientX, evt.clientY);
+    if (magnify)
+      loupe.show(evt.clientX, evt.clientY);
     // Hold the pointer still until the press has been seen
     let input = getEmuInput();
     if (input.buttonTimer && input.touchButtons != 1)
