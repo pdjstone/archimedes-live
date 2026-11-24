@@ -98,6 +98,8 @@ export function updateTouchControls() {
   config = next;
   controls.hidden = !show;
   zones.hidden = !config?.zones;
+  // the pad and Click reach onto the picture, so they're drawn open on that side
+  controls.classList.toggle('tc-zoned', !!config?.zones);
   direct.hidden = config?.zones?.direct != 'hold';
   if (!show)
     releaseAll();

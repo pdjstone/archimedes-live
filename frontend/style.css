@@ -851,6 +851,26 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 .tc-zone-pad { flex: 2; }
 .tc-zone-click { flex: 1; }
 
+/* With zones, the pad and Click carry on over the picture, so they meet
+   its edge, open on that side: no padding, corners or border there */
+#touch-controls.tc-zoned .tc-left { padding-right: 0; }
+#touch-controls.tc-zoned .tc-right { padding-left: 0; }
+#touch-controls.tc-zoned .tc-row { margin-left: var(--tc-gap); }
+#touch-controls.tc-zoned .tc-pad {
+  border-right: none;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#touch-controls.tc-zoned .tc-pad.tc-active,
+#touch-controls.tc-zoned .tc-pad.tc-zone-active {
+  box-shadow: inset 2px 0 0 #4ac0f3, inset 0 2px 0 #4ac0f3, inset 0 -2px 0 #4ac0f3;
+}
+#touch-controls.tc-zoned .tc-big {
+  border-left: none;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 /* Not enough room beside the picture: go over its edges, see-through */
 #touch-controls.tc-overlap .tc-pad,
 #touch-controls.tc-overlap .tc-btn:not(.tc-down) { opacity: .55; }
