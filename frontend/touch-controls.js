@@ -11,6 +11,9 @@
  * display as usual (EmulatorInput's direct touch, which points and clicks
  * where you touch).
  *
+ * A title's crop cuts off rows of the display it leaves black, so the rest
+ * can be bigger.
+ *
  * For now the titles that get them are hard-coded in TOUCH_TITLES; they'll
  * come from the software catalogue later. They show in fullscreen on a touch
  * screen, or anywhere in fullscreen with #touchcontrols in the URL.
@@ -18,8 +21,15 @@
 
 import { getEmuInput } from './emu_input.js'
 
-// directTouchFrom: fraction of the picture's height where the panel starts
-const LEMMINGS = { zones: { directTouchFrom: 0.68 } };
+// As fractions of the display's height, from its top (a 512-line display):
+//  - crop: the rows to show, top to bottom. Lemmings leaves the top 32 and
+//    the bottom 48 black (the menu's scrolling banner reaches 463, the
+//    level's panel 447)
+//  - zones.directTouchFrom: where the panel starts
+const LEMMINGS = {
+  crop: { top: 32 / 512, bottom: 464 / 512 },
+  zones: { directTouchFrom: 350 / 512 },
+};
 const TOUCH_TITLES = new Map(Object.entries({
   'lemmings': LEMMINGS,
   'oh-no-more-lemmings': LEMMINGS,
@@ -83,6 +93,8 @@ export function updateTouchControls() {
   zones.hidden = !config?.zones;
   if (!show)
     releaseAll();
+  if (!config?.crop)
+    uncrop();
   layout();
 }
 
@@ -127,28 +139,52 @@ function buildControls() {
 }
 
 /**
- * Sizes the side bars to the space beside the picture, and puts the zones
- * over the picture.
+ * Sizes the side bars to the space beside the picture, puts the zones over
+ * the picture, and crops it.
  */
 function layout() {
   if (!controls || controls.hidden)
     return;
   let canvas = document.getElementById('canvas');
   let w = container.clientWidth, h = container.clientHeight;
-  let aspect = canvas.width / canvas.height || 1.25;
-  // object-fit: contain, centred
-  let pw = Math.min(w, h * aspect), ph = pw / aspect;
+  let cw = canvas.width || 640, ch = canvas.height || 512;
+  let crop = config?.crop ?? { top: 0, bottom: 1 };
+  // Fit the rows shown in the screen, centred, with s CSS px per canvas pixel.
+  // A cropped picture is sized here, so it can leave room for the controls
+  let fitW = config?.crop ? Math.max(w - 2 * MIN_SIDE_PX, w / 2) : w;
+  let s = Math.min(fitW / cw, h / (ch * (crop.bottom - crop.top)));
+  let pw = cw * s;
+  let shownTop = (h - ch * (crop.bottom - crop.top) * s) / 2;
   let side = (w - pw) / 2;
   controls.style.setProperty('--tc-side', Math.max(side, MIN_SIDE_PX) + 'px');
   controls.classList.toggle('tc-overlap', side < MIN_SIDE_PX);
+  if (config?.crop) {
+    // The whole canvas, with the rows cropped off beyond the screen's edges.
+    // EmulatorInput measures it as it does any canvas, so direct touches
+    // still land where they should
+    Object.assign(canvas.style, {
+      position: 'absolute',
+      left: side + 'px',
+      top: shownTop - crop.top * ch * s + 'px',
+      width: pw + 'px',
+      height: ch * s + 'px',
+      objectFit: 'fill',
+    });
+  }
   if (config?.zones) {
     Object.assign(zones.style, {
       left: side + 'px',
-      top: (h - ph) / 2 + 'px',
+      top: shownTop + 'px',
       width: pw + 'px',
-      height: ph * config.zones.directTouchFrom + 'px',
+      height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
     });
   }
+}
+
+function uncrop() {
+  let canvas = document.getElementById('canvas');
+  for (let prop of ['position', 'left', 'top', 'width', 'height', 'object-fit'])
+    canvas.style.removeProperty(prop);
 }
 
 // Stop the browser's emulated mouse events after a touch reaching EmulatorInput

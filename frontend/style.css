@@ -192,6 +192,7 @@ body.audio-suspended #audio-warning {
 
 #display-container.fullscreen {
   background-color: black;
+  overflow: hidden; /* rows cropped off by touch-controls.js */
 }
 
 #display-container.fullscreen canvas {
@@ -809,11 +810,11 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   font-weight: bold;
   letter-spacing: .08em;
   text-transform: uppercase;
-  font-size: max(10px, 3.4vh);
+  font-size: max(10px, min(3.4vh, var(--tc-side) * .13));
   pointer-events: none;
 }
 
-.tc-row { display: flex; gap: var(--tc-gap); }
+.tc-row { display: flex; flex-wrap: wrap; gap: var(--tc-gap); }  /* stacked when narrow */
 .tc-btn {
   appearance: none;
   padding: 0;
@@ -822,15 +823,15 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   place-items: center;
   border-radius: 4vh;
 }
-.tc-small { flex: 1 1 0; min-width: 0; height: 16vh; }
-.tc-small .tc-label { font-size: max(10px, 2.8vh); letter-spacing: .04em; }
+.tc-small { flex: 1 1 0; min-width: 44px; height: 16vh; }
+.tc-small .tc-label { font-size: max(10px, min(2.8vh, var(--tc-side) * .1)); letter-spacing: .04em; }
 .tc-big {
   flex: 1;
   border-radius: 6vh;
   border: 2px solid #3b4650;
   background-image: linear-gradient(#232a30, #1a1f24);
 }
-.tc-big .tc-label { font-size: max(12px, 5vh); }
+.tc-big .tc-label { font-size: max(12px, min(5vh, var(--tc-side) * .15)); }
 .tc-btn.tc-down { background: var(--tc-press); border-color: var(--tc-press); color: #1a1206; }
 
 /* Over the picture, unseen: the left two thirds is touchpad, the right
