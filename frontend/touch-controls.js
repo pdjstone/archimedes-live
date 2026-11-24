@@ -6,18 +6,19 @@
  * picture, so small things under the pointer stay visible.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
- * its left quarter, down to directTouchFrom. The rest of the picture above
- * that ignores touches. Below it (Lemmings' skill panel) touches point where
- * they are: with zones.direct 'hold' Select is held while the finger is down
- * (for buttons that repeat, such as Lemmings' release rate), otherwise
- * they go to EmulatorInput's direct touch (tap for Select, long press for
- * Menu, two fingers for Adjust).
+ * its left quarter, down to directTouchFrom (Lemmings' skill panel). A button
+ * under the pad turns that off. The rest of the picture is direct touch,
+ * pointing where the finger is: with zones.direct 'hold' Select is held while
+ * the finger is down (for buttons that repeat, such as Lemmings' release
+ * rate), otherwise touches go to EmulatorInput's direct touch (tap for
+ * Select, long press for Menu, two fingers for Adjust).
  *
  * A title's crop cuts off rows of the display it leaves black, so the rest
  * can be bigger. The bars are at least MIN_SIDE_PX wide, going over the
  * picture's edges when there's less room beside it.
  *
- * On showing, the touch areas light up, then fade.
+ * On showing, and when the pad's reach is turned on or off, the touch areas
+ * light up, then fade.
  *
  * For now the titles that get them are hard-coded in TOUCH_TITLES; they'll
  * come from the software catalogue later. They show in fullscreen on a touch
@@ -30,7 +31,7 @@ import { getEmuInput } from './emu_input.js'
 //  - crop: the rows to show, top to bottom. Lemmings leaves the top 32 and
 //    the bottom 48 black (the menu's scrolling banner reaches 463, the
 //    level's panel 447)
-//  - zones.directTouchFrom: where the panel starts
+//  - zones.directTouchFrom: where the panel starts, which the pad stops above
 //  - zones.directOffsetY: added to a direct touch's row, in display rows.
 //    Lemmings draws its picture 32 rows (16 of its pixels) lower than RISC OS
 //    expects, so its pointer, and what it clicks, is that far below the OS
@@ -64,7 +65,12 @@ const MIN_SIDE_PX = 120;
 // How much of the picture's width, from its left, is touchpad (with zones)
 const ZONE_PAD_WIDTH = 1 / 4;
 
-let container, controls, zones, zonePad, direct, getSoftwareId, forced;
+let container, controls, zonePad, direct, reach, getSoftwareId, forced;
+// Whether the pad reaches onto the picture (for titles with zones),
+// remembered between visits
+const REACH_KEY = 'arcTouchPadReach';
+let padReach = true;
+try { padReach = localStorage.getItem(REACH_KEY) != 'off'; } catch (e) { }
 let config = null;  // TOUCH_TITLES entry of the title shown, or null
 const coarseQuery = window.matchMedia('(pointer: coarse)');
 
@@ -77,9 +83,9 @@ export function initTouchControls(getId, force = false) {
   forced = force;
   container = document.getElementById('display-container');
   controls = buildControls();
-  zones = controls.querySelector('.tc-zones');
   zonePad = controls.querySelector('.tc-zone-pad');
   direct = controls.querySelector('.tc-zone-direct');
+  reach = controls.querySelector('.tc-reach');
   container.appendChild(controls);
   container.addEventListener('fullscreenchange', () => {
     updateTouchControls();
@@ -103,16 +109,32 @@ export function updateTouchControls() {
     return;
   config = next;
   controls.hidden = !show;
-  zones.hidden = !config?.zones;
-  // the pad reaches onto the picture, so it's drawn open on that side
-  controls.classList.toggle('tc-zoned', !!config?.zones);
-  hint(show);
+  reach.hidden = !config?.zones;
   direct.hidden = config?.zones?.direct != 'hold';
+  showReach();
+  hint(show);
   if (!show)
     releaseAll();
   if (!config?.crop)
     uncrop();
   layout();
+}
+
+/** Puts the pad onto the picture, or not, as padReach says. */
+function showReach() {
+  let on = !!config?.zones && padReach;
+  zonePad.hidden = !on;
+  // reaching onto the picture, the pad's drawn open on that side
+  controls.classList.toggle('tc-zoned', on);
+  reach.classList.toggle('tc-on', padReach);
+  reach.setAttribute('aria-pressed', padReach);
+}
+
+function toggleReach() {
+  padReach = !padReach;
+  try { localStorage.setItem(REACH_KEY, padReach ? 'on' : 'off'); } catch (e) { }
+  showReach();
+  hint(true);
 }
 
 function buildControls() {
@@ -122,13 +144,11 @@ function buildControls() {
   // The zones come first, so the side controls are above them when there's
   // too little room beside the picture
   el.innerHTML = `
-    <div class="tc-zones">
-      <div class="tc-zone-pad"></div>
-      <div class="tc-zone-none"></div>
-    </div>
     <div class="tc-zone-direct"></div>
+    <div class="tc-zone-pad"></div>
     <div class="tc-side tc-left">
       <div class="tc-pad"><div class="tc-dot"></div><span class="tc-label">Move</span></div>
+      <button class="tc-btn tc-small tc-reach"><span class="tc-label">Pad zone</span></button>
     </div>
     <div class="tc-side tc-right">
       <div class="tc-row">
@@ -145,12 +165,13 @@ function buildControls() {
   // a finger is on the pad itself
   initPad(el.querySelector('.tc-zone-pad'), pad, 'tc-zone-active');
   initDirect(el.querySelector('.tc-zone-direct'));
-  // the rest of the picture above the panel: touches there do nothing
-  el.querySelector('.tc-zone-none').addEventListener('pointerdown', touched);
+  let reachBtn = el.querySelector('.tc-reach');
+  reachBtn.addEventListener('pointerdown', touched);
+  reachBtn.addEventListener('pointerup', evt => { touched(evt); toggleReach(); });
   // the hint stops at the first touch, so it doesn't hide the pressed look
   el.addEventListener('pointerdown', () => el.classList.remove('tc-hint'), true);
 
-  for (let btn of el.querySelectorAll('.tc-btn')) {
+  for (let btn of el.querySelectorAll('.tc-btn:not(.tc-reach)')) {
     let set = btn.dataset.button ? down => setMouseButton(+btn.dataset.button, down)
                                  : down => setKey(btn.dataset.key, down);
     let hold = makeHold(set, btn);
@@ -191,18 +212,18 @@ function layout() {
     });
   }
   if (config?.zones) {
-    Object.assign(zones.style, {
+    // the pad's part above the direct touch, which is all of the picture
+    Object.assign(zonePad.style, {
+      left: side + 'px',
+      top: shownTop + 'px',
+      width: pw * ZONE_PAD_WIDTH + 'px',
+      height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
+    });
+    Object.assign(direct.style, {
       left: side + 'px',
       top: shownTop + 'px',
       width: pw + 'px',
-      height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
-    });
-    zonePad.style.width = pw * ZONE_PAD_WIDTH + 'px';
-    Object.assign(direct.style, {
-      left: side + 'px',
-      top: shownTop + (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
-      width: pw + 'px',
-      height: (crop.bottom - config.zones.directTouchFrom) * ch * s + 'px',
+      height: (crop.bottom - crop.top) * ch * s + 'px',
     });
   }
 }

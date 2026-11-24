@@ -834,22 +834,20 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 .tc-big .tc-label { font-size: max(12px, min(5vh, var(--tc-side) * .15)); }
 .tc-btn.tc-down { background: var(--tc-press); border-color: var(--tc-press); color: #1a1206; }
 
-/* Over the picture, unseen: the left quarter is touchpad, and the rest
-   ignores touches. touch-controls.js sets the sizes */
-.tc-zones {
+/* Over the picture, unseen: direct touch over all of it, and touchpad over
+   its left quarter, above the panel. touch-controls.js sets the sizes */
+.tc-zone-pad, .tc-zone-direct {
   position: absolute;
-  display: flex;
-}
-.tc-zones[hidden] { display: none; }
-.tc-zone-pad, .tc-zone-none, .tc-zone-direct {
   pointer-events: auto;
   touch-action: none;
 }
-/* Below them, the panel: direct touch that holds Select */
-.tc-zone-direct { position: absolute; }
-.tc-zone-direct[hidden] { display: none; }
-.tc-zone-pad { flex: none; }
-.tc-zone-none { flex: 1; }
+.tc-zone-pad[hidden], .tc-zone-direct[hidden] { display: none; }
+
+/* Under the pad: turns its part of the picture on and off */
+.tc-reach { flex: none; height: 12vh; color: #8b949c; }
+.tc-reach[hidden] { display: none; }
+.tc-reach.tc-on { border-color: #4ac0f3; color: #4ac0f3; }
+#touch-controls.tc-zoned .tc-reach { margin-right: var(--tc-gap); }
 
 /* With zones, the pad carries on over the picture, so it meets its edge,
    open on that side: no padding, corners or border there */
@@ -869,6 +867,12 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 #touch-controls.tc-hint .tc-pad { animation: tc-hint-pad 2.5s ease-in; }
 #touch-controls.tc-hint .tc-zone-pad { animation: tc-hint-zone 2.5s ease-in; }
 #touch-controls.tc-hint .tc-big { animation: tc-hint-big 2.5s ease-in; }
+#touch-controls.tc-hint .tc-zone-direct { animation: tc-hint-direct 2.5s ease-in; }
+/* direct touch: white, dashed, under the pad's part */
+@keyframes tc-hint-direct {
+  0%, 40% { background-color: rgba(255, 255, 255, .14); outline: 2px dashed rgba(255, 255, 255, .7); outline-offset: -2px; }
+  100% { background-color: rgba(255, 255, 255, 0); outline: 2px dashed rgba(255, 255, 255, 0); outline-offset: -2px; }
+}
 @keyframes tc-hint-pad {
   0%, 40% { border-color: #4ac0f3; background-color: #1d3542; }
 }
