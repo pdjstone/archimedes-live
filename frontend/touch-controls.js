@@ -17,6 +17,9 @@
  * can be bigger. The bars are at least MIN_SIDE_PX wide, going over the
  * picture's edges when there's less room beside it.
  *
+ * While a finger is down for direct touch, a magnifier above it (below it,
+ * near the top) shows a live copy of what's under it, which it hides.
+ *
  * On showing, and when the pad's reach is turned on or off, the touch areas
  * light up, then fade.
  *
@@ -64,8 +67,12 @@ const BUTTON_MIN_MS = 80;
 const MIN_SIDE_PX = 120;
 // How much of the picture's width, from its left, is touchpad (with zones)
 const ZONE_PAD_WIDTH = 1 / 4;
+// The magnifier: how much bigger than the picture it shows things, and how
+// far from the finger's centre it is (CSS px), to clear the finger
+const LOUPE_ZOOM = 3;
+const LOUPE_CLEAR_PX = 44;
 
-let container, controls, zonePad, direct, reach, getSoftwareId, forced;
+let container, controls, zonePad, direct, reach, getSoftwareId, forced, getFrameLayout;
 // Whether the pad reaches onto the picture (for titles with zones),
 // remembered between visits
 const REACH_KEY = 'arcTouchPadReach';
@@ -76,11 +83,14 @@ const coarseQuery = window.matchMedia('(pointer: coarse)');
 
 /**
  * getId() gives the software catalogue ID of the title running, or null.
- * force shows them on any device (the touchcontrols URL parameter)
+ * force shows them on any device (the touchcontrols URL parameter).
+ * frameLayout() resolves with where the frame is in the emulator's heap
+ * (frameLayout in arculator-worker.js), for the magnifier
  */
-export function initTouchControls(getId, force = false) {
+export function initTouchControls(getId, force = false, frameLayout = null) {
   getSoftwareId = getId;
   forced = force;
+  getFrameLayout = frameLayout;
   container = document.getElementById('display-container');
   controls = buildControls();
   zonePad = controls.querySelector('.tc-zone-pad');
@@ -113,8 +123,10 @@ export function updateTouchControls() {
   direct.hidden = config?.zones?.direct != 'hold';
   showReach();
   hint(show);
-  if (!show)
+  if (!show) {
     releaseAll();
+    loupe.hide();
+  }
   if (!config?.crop)
     uncrop();
   layout();
@@ -150,6 +162,7 @@ function buildControls() {
       <div class="tc-pad"><div class="tc-dot"></div><span class="tc-label">Move</span></div>
       <button class="tc-btn tc-small tc-reach"><span class="tc-label">Pad zone</span></button>
     </div>
+    <canvas class="tc-loupe" hidden></canvas>
     <div class="tc-side tc-right">
       <div class="tc-row">
         <button class="tc-btn tc-small" data-key="ArcEscape"><span class="tc-label">Esc</span></button>
@@ -352,12 +365,14 @@ function initDirect(el) {
     try { el.setPointerCapture(id); } catch (e) { }
     moveTo(evt);
     getEmuInput().touchPress(1);
+    loupe.show(evt.clientX, evt.clientY);
   });
 
   el.addEventListener('pointermove', evt => {
     if (evt.pointerId !== id)
       return;
     touched(evt);
+    loupe.show(evt.clientX, evt.clientY);
     // Hold the pointer still until the press has been seen
     let input = getEmuInput();
     if (input.buttonTimer && input.touchButtons != 1)
@@ -371,10 +386,105 @@ function initDirect(el) {
     touched(evt);
     id = null;
     getEmuInput().touchRelease();
+    loupe.hide();
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 }
+
+// -- Magnifier ---------------------------------------------------------------
+
+/**
+ * A square showing a live copy of the picture around a point, LOUPE_ZOOM
+ * times bigger, centred on it, so a finger doesn't hide what it's touching.
+ * It's above the point, or below it when there's no room above. The pixels
+ * come straight from the emulator's frame in the shared heap, each frame
+ * while it's shown.
+ */
+const loupe = (() => {
+  let el, ctx, layout = null, layoutAt = 0, x = 0, y = 0, raf = 0;
+  let src = document.createElement('canvas'), srcCtx = src.getContext('2d');
+
+  // The frame's layout, asked for again now and then, as the mode can change
+  function refreshLayout() {
+    if (!getFrameLayout || performance.now() - layoutAt < 500)
+      return;
+    layoutAt = performance.now();
+    getFrameLayout().then(l => { layout = l; }, () => { layout = null; });
+  }
+
+  function draw() {
+    raf = requestAnimationFrame(draw);
+    refreshLayout();
+    let input = getEmuInput();
+    if (!layout || !input.HEAP32)
+      return;
+    let canvas = document.getElementById('canvas');
+    let r = canvas.getBoundingClientRect();
+    let size = el.clientWidth;
+    // the point, in frame pixels, and the area to show around it
+    let kx = layout.width / r.width, ky = layout.height / r.height;
+    let w = Math.max(1, Math.round(size / LOUPE_ZOOM * kx));
+    let h = Math.max(1, Math.round(size / LOUPE_ZOOM * ky));
+    let left = Math.round((x - r.left) * kx - w / 2);
+    let top = Math.round((y - r.top) * ky - h / 2);
+
+    let heap = new Uint8Array(input.HEAP32.buffer);
+    let image = new ImageData(w, h);   // black, see-through, off the frame
+    let px = image.data;
+    for (let row = 0; row < h; row++) {
+      let fy = top + row;
+      if (fy < 0 || fy >= layout.height)
+        continue;
+      let x0 = Math.max(left, 0), x1 = Math.min(left + w, layout.width);
+      if (x1 <= x0)
+        break;
+      let from = layout.offset + fy * layout.stride + x0 * 4;
+      px.set(heap.subarray(from, from + (x1 - x0) * 4), (row * w + x0 - left) * 4);
+    }
+    for (let i = 3; i < px.length; i += 4)
+      px[i] = 255;
+    if (src.width != w || src.height != h) {
+      src.width = w;
+      src.height = h;
+    }
+    srcCtx.putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(src, 0, 0, el.width, el.height);
+  }
+
+  function place() {
+    let box = container.getBoundingClientRect();
+    let size = el.offsetWidth;
+    let left = Math.min(Math.max(x - box.left - size / 2, 0), box.width - size);
+    let top = y - box.top - LOUPE_CLEAR_PX - size;
+    if (top < 0)
+      top = y - box.top + LOUPE_CLEAR_PX;
+    el.style.transform = `translate(${left}px, ${top}px)`;
+  }
+
+  return {
+    show(cx, cy) {
+      el ??= controls.querySelector('.tc-loupe');
+      ctx ??= el.getContext('2d');
+      x = cx; y = cy;
+      if (el.hidden) {
+        el.hidden = false;
+        let px = Math.round(el.clientWidth * devicePixelRatio);
+        el.width = el.height = px;
+        layoutAt = 0;
+        raf = requestAnimationFrame(draw);
+      }
+      place();
+    },
+    hide() {
+      if (!el || el.hidden)
+        return;
+      el.hidden = true;
+      cancelAnimationFrame(raf);
+    },
+  };
+})();
 
 // -- Buttons -----------------------------------------------------------------
 

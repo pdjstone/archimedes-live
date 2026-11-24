@@ -195,7 +195,7 @@ body.audio-suspended #audio-warning {
   overflow: hidden; /* rows cropped off by touch-controls.js */
 }
 
-#display-container.fullscreen canvas {
+#display-container.fullscreen #canvas {
   /* Fill the screen but letterbox to keep the aspect ratio. Width must be
      set here too, or the mobile #canvas width: 100% stretches it in portrait */
   width: 100%;
@@ -842,6 +842,25 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   touch-action: none;
 }
 .tc-zone-pad[hidden], .tc-zone-direct[hidden] { display: none; }
+
+/* The magnifier over a direct touch (touch-controls.js places it) */
+.tc-loupe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(34vh, 220px);
+  height: min(34vh, 220px);
+  box-sizing: border-box;
+  border: 2px solid #e8ecef;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
+  padding: 0;  /* not the emulator canvas's */
+  background: #000;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 1;
+}
+.tc-loupe[hidden] { display: none; }
 
 /* Under the pad: turns its part of the picture on and off */
 .tc-reach { flex: none; height: 12vh; color: #8b949c; }

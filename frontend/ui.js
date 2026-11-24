@@ -41,7 +41,8 @@ const offscreenCanvas = document.getElementById('canvas').transferControlToOffsc
 const emuAudio = new EmuAudio(searchParams.has('audiostats'));
 initMediaSession({pause: pauseEmulator, resume: resumeEmulator, changeTrack});
 initFastForwardOverlay(() => currentMachine?.softwareTitle);
-initTouchControls(() => currentMachine?.softwareId, searchParams.has('touchcontrols'));
+initTouchControls(() => currentMachine?.softwareId, searchParams.has('touchcontrols'),
+                  () => emu.frameLayout());
 
 /*Branch-agnostic audio dump hook, used by selenium-scripts/fetch_audio_dump.py
   so that one script works against both the main and worker-refactor branches.

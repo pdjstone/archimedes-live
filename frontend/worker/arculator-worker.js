@@ -167,6 +167,7 @@ expose({
   fsUnlink: path => fsCall(path, () => emulator.FS.unlink(path)),
 
   screenshot,
+  frameLayout,
 });
 serve();
 
@@ -222,6 +223,27 @@ function screenshot() {
       Promise.resolve(png).then(resolve, reject);
     });
   });
+}
+
+/**
+ * Where the frame the emulator shows is in its heap (a SharedArrayBuffer the
+ * page shares), for the touch controls' magnifier: the byte offset of its top
+ * left pixel, the bytes from one row to the next, its size in pixels (RGBA,
+ * as js/video.js uploads it), and the size of the canvas showing it. Null
+ * before the display has started. It changes with the screen mode.
+ */
+function frameLayout() {
+  let r = emulator?.renderer;
+  if (!r?.textureWidth || r.bufferPointer == null)
+    return null;
+  return {
+    offset: r.bufferPointer + (r.yOffset * r.MAX_WIDTH + r.xOffset) * 4,
+    stride: r.MAX_WIDTH * 4,
+    width: r.textureWidth,
+    height: r.textureHeight,
+    canvasWidth: emulator.canvas.width,
+    canvasHeight: emulator.canvas.height,
+  };
 }
 
 /**
