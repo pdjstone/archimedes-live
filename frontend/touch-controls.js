@@ -110,8 +110,10 @@ function buildControls() {
   el.addEventListener('contextmenu', e => e.preventDefault());
 
   let pad = el.querySelector('.tc-pad');
-  initPad(pad, pad.querySelector('.tc-dot'));
-  initPad(el.querySelector('.tc-zone-pad'));
+  initPad(pad, pad, 'tc-active', pad.querySelector('.tc-dot'));
+  // over the picture: light up the pad, without the dot, which shows where
+  // a finger is on the pad itself
+  initPad(el.querySelector('.tc-zone-pad'), pad, 'tc-zone-active');
 
   for (let btn of el.querySelectorAll('.tc-btn')) {
     let set = btn.dataset.button ? down => setMouseButton(+btn.dataset.button, down)
@@ -158,8 +160,11 @@ function touched(evt) {
 
 // -- Touchpad ----------------------------------------------------------------
 
-/** A touchpad: one finger on el moves the pointer. dot follows the finger. */
-function initPad(el, dot = null) {
+/**
+ * A touchpad: one finger on el moves the pointer. While it's down, visual has
+ * the class active, and dot follows the finger.
+ */
+function initPad(el, visual, active, dot = null) {
   let id = null, lastX = 0, lastY = 0, lastT = 0;
   let restX = 0, restY = 0;   // movement not sent yet, under a whole pixel
 
@@ -178,7 +183,7 @@ function initPad(el, dot = null) {
     try { el.setPointerCapture(id); } catch (e) { }
     lastX = evt.clientX; lastY = evt.clientY; lastT = evt.timeStamp;
     restX = restY = 0;
-    el.classList.add('tc-active');
+    visual.classList.add(active);
     placeDot(evt);
   });
 
@@ -221,7 +226,7 @@ function initPad(el, dot = null) {
       return;
     touched(evt);
     id = null;
-    el.classList.remove('tc-active');
+    visual.classList.remove(active);
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);

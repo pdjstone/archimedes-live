@@ -777,7 +777,11 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   background-image: radial-gradient(circle, rgba(255, 255, 255, .07) 1px, transparent 1.5px);
   background-size: 4vh 4vh;
 }
-.tc-pad.tc-active { border-color: #4ac0f3; }
+.tc-pad.tc-active, .tc-pad.tc-zone-active {
+  border-color: #4ac0f3;
+  box-shadow: inset 0 0 0 2px #4ac0f3;
+  background-color: #1d3542;
+}
 .tc-dot {
   position: absolute;
   left: 0;
