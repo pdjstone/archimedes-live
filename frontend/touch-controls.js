@@ -7,11 +7,12 @@
  *
  * In portrait, fullscreen or not, they're in a bar below the picture: the
  * touchpad in its left two thirds and Select in its right third, with Escape and
- * Adjust below them in the middle.
+ * Adjust below them in the middle. All of the picture is direct touch.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
  * its left quarter, down to directTouchFrom (Lemmings' skill panel). A button
- * under the pad turns that off. The rest of the picture is direct touch,
+ * under the pad turns that off. In portrait the pad doesn't reach onto the
+ * picture, so there's no button. The rest of the picture is direct touch,
  * pointing where the finger is: with zones.direct 'hold' Select is held while
  * the finger is down (for buttons that repeat, such as Lemmings' release
  * rate), otherwise touches go to EmulatorInput's direct touch (tap for
@@ -154,7 +155,8 @@ export function updateTouchControls() {
   container.classList.toggle('tc-portrait-host', mode == 'portrait');
   if (mode != 'portrait')
     container.style.removeProperty('height');
-  reach.hidden = !config?.zones;
+  // In portrait the pad's below the picture, so it doesn't reach onto it
+  reach.hidden = !config?.zones || mode == 'portrait';
   direct.hidden = config?.zones?.direct != 'hold';
   showReach();
   hint(show);
@@ -169,10 +171,10 @@ export function updateTouchControls() {
 
 /** Puts the pad onto the picture, or not, as padReach says. */
 function showReach() {
-  let on = !!config?.zones && padReach;
+  let on = !!config?.zones && padReach && mode == 'landscape';
   zonePad.hidden = !on;
   // reaching onto the picture beside it, the pad's drawn open on that side
-  controls.classList.toggle('tc-zoned', on && mode == 'landscape');
+  controls.classList.toggle('tc-zoned', on);
   reach.classList.toggle('tc-on', padReach);
   reach.setAttribute('aria-pressed', padReach);
 }

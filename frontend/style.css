@@ -918,8 +918,8 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 }
 
 /* Portrait: the picture at the top, full width, and the controls in a bar
-   below it: the pad in the left two thirds and Click in the right, with Pad zone
-   under the pad and Esc and Right in the middle. --tc-pic-h is the
+   below it: the pad in the left two thirds and Click in the right, with Esc
+   and Right below them in the middle. --tc-pic-h is the
    picture's height (touch-controls.js) */
 #display-container.tc-portrait-host {
   overflow: hidden;  /* the rows cropped off */
@@ -940,10 +940,8 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 #touch-controls.tc-portrait .tc-side { display: contents; }
 #touch-controls.tc-portrait .tc-pad { grid-area: 1 / 1 / 2 / 3; }
 #touch-controls.tc-portrait .tc-big { grid-area: 1 / 3; }
-#touch-controls.tc-portrait .tc-reach { grid-area: 2 / 1; }
 #touch-controls.tc-portrait .tc-row { grid-area: 2 / 2; flex-wrap: nowrap; }
-#touch-controls.tc-portrait .tc-small,
-#touch-controls.tc-portrait .tc-reach { height: max(44px, min(9vh, 64px)); }
+#touch-controls.tc-portrait .tc-small { height: max(44px, min(9vh, 64px)); }
 #touch-controls.tc-portrait .tc-label { font-size: max(10px, min(2.2vh, var(--tc-side) * .1)); }
 #touch-controls.tc-portrait .tc-big .tc-label { font-size: max(12px, min(3.5vh, var(--tc-side) * .15)); }
 
