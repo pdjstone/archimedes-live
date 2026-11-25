@@ -6,7 +6,7 @@
  * stay off the picture, so small things under the pointer stay visible.
  *
  * In portrait, fullscreen or not, they're in a bar below the picture: the
- * touchpad in its left third and Select in its right third, with Escape and
+ * touchpad in its left two thirds and Select in its right third, with Escape and
  * Adjust below them in the middle.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
@@ -94,6 +94,9 @@ const ZONE_PAD_WIDTH = 1 / 4;
 // shortest time it's shown, so a quick tap shows what it touched
 const LOUPE_ZOOM = 2;
 const LOUPE_CLEAR_PX = 44;
+// its size: this much of the picture's width, within these limits (CSS px)
+const LOUPE_SIZE = 0.2;
+const LOUPE_SIZE_MIN = 90, LOUPE_SIZE_MAX = 220;
 const LOUPE_MIN_MS = 500;
 
 let container, controls, zonePad, direct, reach, getSoftwareId, forced, getFrameLayout;
@@ -300,10 +303,13 @@ function layout() {
   }
 }
 
-/** Lights up the touch areas, fading out (style.css), when they're shown. */
+/**
+ * Lights up the touch areas, fading out (style.css), when they're shown.
+ * Not in portrait, where the controls are plain to see below the picture.
+ */
 function hint(show) {
   controls.classList.remove('tc-hint');
-  if (!show)
+  if (!show || mode != 'landscape')
     return;
   void controls.offsetWidth;   // so the animation starts again
   controls.classList.add('tc-hint');
@@ -546,6 +552,9 @@ const loupe = (() => {
       clearTimeout(hideTimer);
       hideTimer = null;
       if (el.hidden) {
+        let pw = getEmuInput().picture?.w || 640;
+        let size = Math.round(Math.min(Math.max(pw * LOUPE_SIZE, LOUPE_SIZE_MIN), LOUPE_SIZE_MAX));
+        el.style.width = el.style.height = size + 'px';
         el.hidden = false;
         shownAt = performance.now();
         let px = Math.round(el.clientWidth * devicePixelRatio);

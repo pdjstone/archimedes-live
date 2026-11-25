@@ -848,8 +848,8 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   position: absolute;
   left: 0;
   top: 0;
-  width: min(34vh, 220px);
-  height: min(34vh, 220px);
+  width: 200px;   /* touch-controls.js sizes it to the picture */
+  height: 200px;
   box-sizing: border-box;
   border: 2px solid #e8ecef;
   border-radius: 6px;
@@ -918,7 +918,7 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 }
 
 /* Portrait: the picture at the top, full width, and the controls in a bar
-   below it: the pad in the left third and Click in the right, with Pad zone
+   below it: the pad in the left two thirds and Click in the right, with Pad zone
    under the pad and Esc and Right in the middle. --tc-pic-h is the
    picture's height (touch-controls.js) */
 #display-container.tc-portrait-host {
@@ -938,7 +938,7 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
   padding-bottom: max(var(--tc-gap), env(safe-area-inset-bottom, 0px));
 }
 #touch-controls.tc-portrait .tc-side { display: contents; }
-#touch-controls.tc-portrait .tc-pad { grid-area: 1 / 1; }
+#touch-controls.tc-portrait .tc-pad { grid-area: 1 / 1 / 2 / 3; }
 #touch-controls.tc-portrait .tc-big { grid-area: 1 / 3; }
 #touch-controls.tc-portrait .tc-reach { grid-area: 2 / 1; }
 #touch-controls.tc-portrait .tc-row { grid-area: 2 / 2; flex-wrap: nowrap; }
