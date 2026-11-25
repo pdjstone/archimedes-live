@@ -163,6 +163,7 @@ export function updateTouchControls() {
   if (!show) {
     releaseAll();
     loupe.hide(true);
+    placeOverlays(null);
   }
   if (!show || (!config.crop && mode != 'portrait'))
     uncrop();
@@ -272,6 +273,7 @@ function layout() {
     controls.classList.toggle('tc-overlap', side < MIN_SIDE_PX);
   }
   let pw = cw * s;
+  placeOverlays({ left: side, top: shownTop, width: pw, height: rows * s });
   if (config?.crop || mode == 'portrait') {
     // The whole canvas, with the rows cropped off beyond the screen's edges.
     // EmulatorInput measures it as it does any canvas, so direct touches
@@ -315,6 +317,27 @@ function hint(show) {
     return;
   void controls.offsetWidth;   // so the animation starts again
   controls.classList.add('tc-hint');
+}
+
+/**
+ * Puts the page's overlays on the display (loading, paused) over the picture
+ * shown, {left, top, width, height} in the display container, above the
+ * controls; or back where they were with null. They'd cover the whole
+ * container, controls and all.
+ */
+function placeOverlays(box) {
+  for (let el of container.querySelectorAll('.emulator-overlay')) {
+    if (box) {
+      Object.assign(el.style, {
+        left: box.left + 'px', top: box.top + 'px',
+        width: box.width + 'px', height: box.height + 'px',
+        zIndex: 15,
+      });
+    } else {
+      for (let prop of ['left', 'top', 'width', 'height', 'z-index'])
+        el.style.removeProperty(prop);
+    }
+  }
 }
 
 function uncrop() {

@@ -123,6 +123,9 @@ header {
 
 #display-container {
   position: relative;
+  /* what's over the display (such as the touch controls) stays under the
+     page's dialogs, whatever its z-index */
+  isolation: isolate;
   /* div that contains ONLY the canvas */
   XXbackground-color: darkcyan;
 
