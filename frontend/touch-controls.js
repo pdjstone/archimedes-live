@@ -1,9 +1,13 @@
 /**
- * Touch controls for games that need a mouse (experimental). In fullscreen,
- * the bars beside the picture get a touchpad on the left, which moves the
- * pointer, and buttons on the right: a big one for Select (left click), and
- * smaller ones for Adjust (right click) and Escape. Your fingers stay off the
- * picture, so small things under the pointer stay visible.
+ * Touch controls for games that need a mouse (experimental). In landscape
+ * fullscreen, the bars beside the picture get a touchpad on the left, which
+ * moves the pointer, and buttons on the right: a big one for Select (left
+ * click), and smaller ones for Adjust (right click) and Escape. Your fingers
+ * stay off the picture, so small things under the pointer stay visible.
+ *
+ * In portrait, fullscreen or not, they're in a bar below the picture: the
+ * touchpad in its left third and Select in its right third, with Escape and
+ * Adjust below them in the middle.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
  * its left quarter, down to directTouchFrom (Lemmings' skill panel). A button
@@ -24,8 +28,9 @@
  * light up, then fade.
  *
  * For now the titles that get them are hard-coded in TOUCH_TITLES; they'll
- * come from the software catalogue later. They show in fullscreen on a touch
- * screen, or anywhere in fullscreen with #touchcontrols in the URL.
+ * come from the software catalogue later. They show on a touch screen in
+ * landscape fullscreen or in portrait, and with #touchcontrols in the URL on
+ * any screen.
  */
 
 import { getEmuInput } from './emu_input.js'
@@ -77,6 +82,11 @@ const PAD_SPEED_FULL = 2.5;  // finger speed (CSS px/ms) that gets PAD_GAIN_MAX
 const BUTTON_MIN_MS = 80;
 // Narrower side bars than this and the controls go over the picture's edges
 const MIN_SIDE_PX = 120;
+// In portrait, the bar below the picture: at least this high, and outside
+// fullscreen, this much of its width, up to this much of the window's height
+const PORTRAIT_BAR_MIN_PX = 200;
+const PORTRAIT_BAR_WIDTH = 0.6;
+const PORTRAIT_BAR_MAX_VH = 0.5;
 // How much of the picture's width, from its left, is touchpad (with zones)
 const ZONE_PAD_WIDTH = 1 / 4;
 // The magnifier: how much bigger than the picture it shows things, how far
@@ -93,7 +103,9 @@ const REACH_KEY = 'arcTouchPadReach';
 let padReach = true;
 try { padReach = localStorage.getItem(REACH_KEY) != 'off'; } catch (e) { }
 let config = null;  // TOUCH_TITLES entry of the title shown, or null
+let mode = null;    // how they're shown: 'landscape', 'portrait' or null
 const coarseQuery = window.matchMedia('(pointer: coarse)');
+const portraitQuery = window.matchMedia('(orientation: portrait)');
 
 /**
  * getId() gives the software catalogue ID of the title running, or null.
@@ -111,28 +123,34 @@ export function initTouchControls(getId, force = false, frameLayout = null) {
   direct = controls.querySelector('.tc-zone-direct');
   reach = controls.querySelector('.tc-reach');
   container.appendChild(controls);
-  container.addEventListener('fullscreenchange', () => {
-    updateTouchControls();
-    if (!controls.hidden)
-      screen.orientation?.lock?.('landscape').catch(() => {});
-  });
+  container.addEventListener('fullscreenchange', updateTouchControls);
   new ResizeObserver(layout).observe(container);
   coarseQuery.addEventListener('change', updateTouchControls);
+  portraitQuery.addEventListener('change', updateTouchControls);
   updateTouchControls();
 }
 
-/** Shows or hides them, for the title running and fullscreen. */
+/** Shows or hides them, for the title running, fullscreen and orientation. */
 export function updateTouchControls() {
   if (!controls)
     return;
   let title = TOUCH_TITLES.get(getSoftwareId()) ?? null;
-  let show = document.fullscreenElement === container &&
-             (forced || coarseQuery.matches) && title != null;
+  let fullscreen = document.fullscreenElement === container;
+  let portrait = portraitQuery.matches;
+  let show = title != null && (forced || coarseQuery.matches) && (fullscreen || portrait);
   let next = show ? title : null;
-  if (next === config)
+  let nextMode = show ? (portrait ? 'portrait' : 'landscape') : null;
+  if (next === config && nextMode === mode) {
+    layout();
     return;
+  }
   config = next;
+  mode = nextMode;
   controls.hidden = !show;
+  controls.classList.toggle('tc-portrait', mode == 'portrait');
+  container.classList.toggle('tc-portrait-host', mode == 'portrait');
+  if (mode != 'portrait')
+    container.style.removeProperty('height');
   reach.hidden = !config?.zones;
   direct.hidden = config?.zones?.direct != 'hold';
   showReach();
@@ -141,7 +159,7 @@ export function updateTouchControls() {
     releaseAll();
     loupe.hide(true);
   }
-  if (!config?.crop)
+  if (!show || (!config.crop && mode != 'portrait'))
     uncrop();
   layout();
 }
@@ -150,8 +168,8 @@ export function updateTouchControls() {
 function showReach() {
   let on = !!config?.zones && padReach;
   zonePad.hidden = !on;
-  // reaching onto the picture, the pad's drawn open on that side
-  controls.classList.toggle('tc-zoned', on);
+  // reaching onto the picture beside it, the pad's drawn open on that side
+  controls.classList.toggle('tc-zoned', on && mode == 'landscape');
   reach.classList.toggle('tc-on', padReach);
   reach.setAttribute('aria-pressed', padReach);
 }
@@ -208,8 +226,8 @@ function buildControls() {
 }
 
 /**
- * Sizes the side bars to the space beside the picture, puts the zones over
- * the picture, and crops it.
+ * Sizes the controls to the space beside the picture (landscape) or below it
+ * (portrait), puts the zones over the picture, and crops it.
  */
 function layout() {
   if (!controls || controls.hidden)
@@ -218,14 +236,38 @@ function layout() {
   let w = container.clientWidth, h = container.clientHeight;
   let cw = canvas.width || 640, ch = canvas.height || 512;
   let crop = config?.crop ?? { top: 0, bottom: 1 };
-  // Fit the rows shown in the screen, centred, with s CSS px per canvas pixel
-  let s = Math.min(w / cw, h / (ch * (crop.bottom - crop.top)));
+  let rows = ch * (crop.bottom - crop.top);   // canvas rows shown
+  // s is CSS px per canvas pixel; the picture shown starts at shownTop
+  let s, shownTop, side;
+  if (mode == 'portrait') {
+    // Full width at the top, with the bar below
+    s = w / cw;
+    if (document.fullscreenElement === container) {
+      s = Math.min(s, (h - PORTRAIT_BAR_MIN_PX) / rows);
+    } else {
+      // The height goes by the window's width, which a scrollbar doesn't
+      // change: going by the page's, a longer page could bring in a
+      // scrollbar, narrowing it, then lose it again, and so on
+      let ww = innerWidth;
+      let bar = Math.min(Math.max(ww * PORTRAIT_BAR_WIDTH, PORTRAIT_BAR_MIN_PX),
+                         innerHeight * PORTRAIT_BAR_MAX_VH);
+      container.style.height = Math.round(rows * Math.max(s, ww / cw) + bar) + 'px';
+    }
+    shownTop = 0;
+    side = (w - cw * s) / 2;
+    controls.style.setProperty('--tc-pic-h', rows * s + 'px');
+    controls.style.setProperty('--tc-side', w / 3 + 'px');
+    controls.classList.remove('tc-overlap');
+  } else {
+    // Fit the rows shown in the screen, centred
+    s = Math.min(w / cw, h / rows);
+    shownTop = (h - rows * s) / 2;
+    side = (w - cw * s) / 2;
+    controls.style.setProperty('--tc-side', Math.max(side, MIN_SIDE_PX) + 'px');
+    controls.classList.toggle('tc-overlap', side < MIN_SIDE_PX);
+  }
   let pw = cw * s;
-  let shownTop = (h - ch * (crop.bottom - crop.top) * s) / 2;
-  let side = (w - pw) / 2;
-  controls.style.setProperty('--tc-side', Math.max(side, MIN_SIDE_PX) + 'px');
-  controls.classList.toggle('tc-overlap', side < MIN_SIDE_PX);
-  if (config?.crop) {
+  if (config?.crop || mode == 'portrait') {
     // The whole canvas, with the rows cropped off beyond the screen's edges.
     // EmulatorInput measures it as it does any canvas, so direct touches
     // still land where they should
@@ -236,6 +278,9 @@ function layout() {
       width: pw + 'px',
       height: ch * s + 'px',
       objectFit: 'fill',
+      padding: '0',
+      // the rows cropped off, which would show over the portrait bar
+      clipPath: `inset(${crop.top * ch * s}px 0 ${(1 - crop.bottom) * ch * s}px 0)`,
     });
   }
   if (config?.zones) {
@@ -266,7 +311,7 @@ function hint(show) {
 
 function uncrop() {
   let canvas = document.getElementById('canvas');
-  for (let prop of ['position', 'left', 'top', 'width', 'height', 'object-fit'])
+  for (let prop of ['position', 'left', 'top', 'width', 'height', 'object-fit', 'padding', 'clip-path'])
     canvas.style.removeProperty(prop);
 }
 
