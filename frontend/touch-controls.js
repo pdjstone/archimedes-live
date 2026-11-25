@@ -54,9 +54,13 @@ const TOUCH_TITLES = new Map(Object.entries({
   'oh-no-more-lemmings': LEMMINGS,
   'lemmings-demo': LEMMINGS,
   'ohno-lemmings-demo': LEMMINGS,
-  // levels are rows 0-413 (the skill panel ends at 413), the menus 0-399.
-  // Only the start-up logos are lower (32-477, with "Please wait" text)
-  'lemmings-2-the-tribes': { crop: { top: 0, bottom: 416 / 512 } },
+  // levels are rows 0-413 (the skill panel ends at 413, starting at 330),
+  // the menus 0-399. Only the start-up logos are lower (32-477, with
+  // "Please wait" text). Its pointer is where the finger is: no offset
+  'lemmings-2-the-tribes': {
+    crop: { top: 0, bottom: 416 / 512 },
+    zones: { directTouchFrom: 330 / 512, direct: 'hold' },
+  },
 }));
 
 // Matches emu_input.js and arc.h
