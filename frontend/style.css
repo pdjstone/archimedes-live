@@ -889,12 +889,6 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 #touch-controls.tc-hint .tc-pad { animation: tc-hint-pad 2.5s ease-in; }
 #touch-controls.tc-hint .tc-zone-pad { animation: tc-hint-zone 2.5s ease-in; }
 #touch-controls.tc-hint .tc-big { animation: tc-hint-big 2.5s ease-in; }
-#touch-controls.tc-hint .tc-zone-direct { animation: tc-hint-direct 2.5s ease-in; }
-/* direct touch: white, dashed, under the pad's part */
-@keyframes tc-hint-direct {
-  0%, 40% { background-color: rgba(255, 255, 255, .14); outline: 2px dashed rgba(255, 255, 255, .7); outline-offset: -2px; }
-  100% { background-color: rgba(255, 255, 255, 0); outline: 2px dashed rgba(255, 255, 255, 0); outline-offset: -2px; }
-}
 @keyframes tc-hint-pad {
   0%, 40% { border-color: #4ac0f3; background-color: #1d3542; }
 }

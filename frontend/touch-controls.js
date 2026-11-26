@@ -25,8 +25,8 @@
  * While a finger is down for direct touch, a magnifier above it (below it,
  * near the top) shows a live copy of what's under it, which it hides.
  *
- * On showing, and when the pad's reach is turned on or off, the touch areas
- * light up, then fade.
+ * On showing, and when the pad's reach is turned on or off, the pad (with its
+ * part of the picture) and Click light up, then fade.
  *
  * For now the titles that get them are hard-coded in TOUCH_TITLES; they'll
  * come from the software catalogue later. They show on a touch screen in
