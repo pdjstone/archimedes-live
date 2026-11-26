@@ -3,6 +3,7 @@
  */
 
 import { getEmuInput } from './emu_input.js'
+import { fullscreenOrientation } from './orientation-lock.js'
 
 let ui = null;
 
@@ -90,6 +91,7 @@ document.ondrop = function(ev) {
 document.getElementById('display-container').addEventListener('fullscreenchange', function(e) {
   console.log('fullscreen', document.fullscreenElement);
   let el = document.getElementById('display-container');
+  fullscreenOrientation(el);
   if (el == document.fullscreenElement) {
     el.classList.add('fullscreen');
     document.getElementById('canvas').focus(); // ensure keyboard focus after fullscreen
