@@ -8,6 +8,7 @@
  * In portrait, fullscreen or not, they're in a bar below the picture: the
  * touchpad in its left two thirds and Select in its right third, with Escape and
  * Adjust below them in the middle. All of the picture is direct touch.
+ * With bigRight, Adjust is as big as Select, above it, and Escape is alone.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
  * its left quarter, as far down as the pad goes beside it. A button
@@ -16,7 +17,8 @@
  * pointing where the finger is: with zones.direct 'hold' Select is held while
  * the finger is down (for buttons that repeat, such as Lemmings' release
  * rate), otherwise touches go to EmulatorInput's direct touch (tap for
- * Select, long press for Menu, two fingers for Adjust).
+ * Select, long press for Menu, two fingers for Adjust; or a touchpad, for
+ * games that read the mouse's movement, such as Cannon Fodder).
  *
  * A title's crop cuts off rows of the display it leaves black, so the rest
  * can be bigger. The bars are at least MIN_SIDE_PX wide, going over the
@@ -44,6 +46,9 @@ import { getEmuInput } from './emu_input.js'
 //    Lemmings draws its picture 32 rows (16 of its pixels) lower than RISC OS
 //    expects, so its pointer, and what it clicks, is that far below the OS
 //    pointer position a direct touch gives
+//  - bigRight: Right (Adjust) is as big as Click, above it, for games that
+//    use both buttons alike
+//  - zones: the pad reaches onto the picture (see above), with these options
 //  - zones.noLoupe: areas where a direct touch shows no magnifier, as
 //    [left, top, right, bottom] fractions of the display (Lemmings' minimap,
 //    where you drag to scroll the level)
@@ -66,11 +71,13 @@ const TOUCH_TITLES = new Map(Object.entries({
     crop: { top: 0, bottom: 416 / 512 },
     zones: { direct: 'hold' },
   },
-  // in a mission, rows 0-447. No zones: it reads the mouse's movement, so
-  // a direct touch can't put its pointer under the finger, and the left
-  // of the picture has its squad and weapons sidebar
+  // in a mission, rows 0-447. Left click moves, right click fires. No
+  // direct touch: it reads the mouse's movement, so a touch can't put its
+  // pointer under the finger, and the rest of the picture is a touchpad
   'cannon-fodder': {
     crop: { top: 0, bottom: 448 / 512 },
+    bigRight: true,
+    zones: {},
   },
 }));
 
@@ -157,6 +164,7 @@ export function updateTouchControls() {
   mode = nextMode;
   controls.hidden = !show;
   controls.classList.toggle('tc-portrait', mode == 'portrait');
+  controls.classList.toggle('tc-split', !!config?.bigRight);
   container.classList.toggle('tc-portrait-host', mode == 'portrait');
   if (mode != 'portrait')
     container.style.removeProperty('height');
@@ -208,8 +216,8 @@ function buildControls() {
     <canvas class="tc-loupe" hidden></canvas>
     <div class="tc-side tc-right">
       <div class="tc-row">
-        <button class="tc-btn tc-small" data-key="ArcEscape"><span class="tc-label">Esc</span></button>
-        <button class="tc-btn tc-small" data-button="2"><span class="tc-label">Right</span></button>
+        <button class="tc-btn tc-small tc-esc" data-key="ArcEscape"><span class="tc-label">Esc</span></button>
+        <button class="tc-btn tc-small tc-adjust" data-button="2"><span class="tc-label">Right</span></button>
       </div>
       <button class="tc-btn tc-big" data-button="1"><span class="tc-label">Click</span></button>
     </div>`;

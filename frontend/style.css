@@ -888,7 +888,8 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
    the picture, and Click. Ended early by a touch (touch-controls.js) */
 #touch-controls.tc-hint .tc-pad { animation: tc-hint-pad 2.5s ease-in; }
 #touch-controls.tc-hint .tc-zone-pad { animation: tc-hint-zone 2.5s ease-in; }
-#touch-controls.tc-hint .tc-big { animation: tc-hint-big 2.5s ease-in; }
+#touch-controls.tc-hint .tc-big,
+#touch-controls.tc-split.tc-hint .tc-adjust { animation: tc-hint-big 2.5s ease-in; }
 @keyframes tc-hint-pad {
   0%, 40% { border-color: #4ac0f3; background-color: #1d3542; }
 }
@@ -941,6 +942,28 @@ body.dbg-keypress #display-container.fullscreen, body.dbg-keypress { background-
 #touch-controls.tc-portrait .tc-small { height: max(44px, min(9vh, 64px)); }
 #touch-controls.tc-portrait .tc-label { font-size: max(10px, min(2.2vh, var(--tc-side) * .1)); }
 #touch-controls.tc-portrait .tc-big .tc-label { font-size: max(12px, min(3.5vh, var(--tc-side) * .15)); }
+
+/* bigRight: Right as big as Click, above it, with Esc small at the top
+   (in portrait, below them in the middle) */
+#touch-controls.tc-split .tc-row { display: contents; }
+#touch-controls.tc-split .tc-esc { flex: none; }
+#touch-controls.tc-split .tc-adjust,
+#touch-controls.tc-split .tc-big { flex: 1 1 0; height: auto; min-height: 0; }
+#touch-controls.tc-split .tc-adjust {
+  border-radius: 6vh;
+  border: 2px solid #3b4650;
+  background-image: linear-gradient(#232a30, #1a1f24);
+}
+#touch-controls.tc-split .tc-adjust .tc-label,
+#touch-controls.tc-split .tc-big .tc-label { font-size: max(12px, min(4vh, var(--tc-side) * .15)); }
+#touch-controls.tc-split .tc-adjust.tc-down { background: var(--tc-press); border-color: var(--tc-press); }
+#touch-controls.tc-portrait.tc-split { grid-template-rows: 1fr 1fr auto; }
+#touch-controls.tc-portrait.tc-split .tc-pad { grid-area: 1 / 1 / 3 / 3; }
+#touch-controls.tc-portrait.tc-split .tc-adjust { grid-area: 1 / 3; }
+#touch-controls.tc-portrait.tc-split .tc-big { grid-area: 2 / 3; }
+#touch-controls.tc-portrait.tc-split .tc-esc { grid-area: 3 / 2; }
+#touch-controls.tc-portrait.tc-split .tc-adjust .tc-label,
+#touch-controls.tc-portrait.tc-split .tc-big .tc-label { font-size: max(12px, min(3vh, var(--tc-side) * .13)); }
 
 /* Not enough room beside the picture: go over its edges, see-through */
 #touch-controls.tc-overlap .tc-pad,
