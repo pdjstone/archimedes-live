@@ -10,7 +10,7 @@
  * Adjust below them in the middle. All of the picture is direct touch.
  *
  * For titles with zones, the touchpad also reaches onto the picture, unseen:
- * its left quarter, down to directTouchFrom (Lemmings' skill panel). A button
+ * its left quarter, as far down as the pad goes beside it. A button
  * under the pad turns that off. In portrait the pad doesn't reach onto the
  * picture, so there's no button. The rest of the picture is direct touch,
  * pointing where the finger is: with zones.direct 'hold' Select is held while
@@ -40,7 +40,6 @@ import { getEmuInput } from './emu_input.js'
 //  - crop: the rows to show, top to bottom. Lemmings leaves the top 32 and
 //    the bottom 48 black (the menu's scrolling banner reaches 463, the
 //    level's panel 447)
-//  - zones.directTouchFrom: where the panel starts, which the pad stops above
 //  - zones.directOffsetY: added to a direct touch's row, in display rows.
 //    Lemmings draws its picture 32 rows (16 of its pixels) lower than RISC OS
 //    expects, so its pointer, and what it clicks, is that far below the OS
@@ -51,7 +50,7 @@ import { getEmuInput } from './emu_input.js'
 const LEMMINGS = {
   crop: { top: 32 / 512, bottom: 464 / 512 },
   zones: {
-    directTouchFrom: 350 / 512, direct: 'hold', directOffsetY: -32,
+    direct: 'hold', directOffsetY: -32,
     noLoupe: [[408 / 640, 396 / 512, 624 / 640, 450 / 512]],
   },
 };
@@ -65,7 +64,7 @@ const TOUCH_TITLES = new Map(Object.entries({
   // "Please wait" text). Its pointer is where the finger is: no offset
   'lemmings-2-the-tribes': {
     crop: { top: 0, bottom: 416 / 512 },
-    zones: { directTouchFrom: 330 / 512, direct: 'hold' },
+    zones: { direct: 'hold' },
   },
 }));
 
@@ -291,12 +290,16 @@ function layout() {
     });
   }
   if (config?.zones) {
-    // the pad's part above the direct touch, which is all of the picture
+    // the pad's part, level with it beside the picture (it ends above the
+    // clickable part of Lemmings' panel), over the direct touch, which is
+    // all of the picture
+    const padBottom = controls.querySelector('.tc-pad').getBoundingClientRect().bottom
+      - container.getBoundingClientRect().top;
     Object.assign(zonePad.style, {
       left: side + 'px',
       top: shownTop + 'px',
       width: pw * ZONE_PAD_WIDTH + 'px',
-      height: (config.zones.directTouchFrom - crop.top) * ch * s + 'px',
+      height: Math.max(0, Math.min(padBottom, shownTop + rows * s) - shownTop) + 'px',
     });
     Object.assign(direct.style, {
       left: side + 'px',
