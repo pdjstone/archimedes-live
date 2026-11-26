@@ -66,6 +66,12 @@ const TOUCH_TITLES = new Map(Object.entries({
     crop: { top: 0, bottom: 416 / 512 },
     zones: { direct: 'hold' },
   },
+  // in a mission, rows 0-447. No zones: it reads the mouse's movement, so
+  // a direct touch can't put its pointer under the finger, and the left
+  // of the picture has its squad and weapons sidebar
+  'cannon-fodder': {
+    crop: { top: 0, bottom: 448 / 512 },
+  },
 }));
 
 // Matches emu_input.js and arc.h
