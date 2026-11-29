@@ -44,6 +44,7 @@ export const CMOS = Object.freeze({
   ADFS_DRIVES:        135, // Floppies, IDEDiscs
   ADFS_STEP:          136,
   ADFS_BUFFERS:       137,
+  SCREEN_SIZE:        143, // in pages (found with *Configure ScreenSize on RISC OS 3.11)
   CDROMFS:            138,
   TIMEZONE:           139,
   DESKTOP_FEATURES:   140, // PrinterDP state on RISC OS 2
@@ -186,8 +187,10 @@ export function updateChecksum(cmos) {
  * with FileSystem ADFS.
  * year (e.g. from romYear()) is the year the clock starts in; without it the
  * year is 0, which RISC OS shows as 1900.
+ * screenPages, if given, is ScreenSize in pages (32K each on a 4MB machine);
+ * otherwise it's 0, which gives the screen just enough for the configured mode.
  */
-export function makeCmos(cmosName, {bootFs = null, year = null} = {}) {
+export function makeCmos(cmosName, {bootFs = null, year = null, screenPages = 0} = {}) {
   let settings = SETTINGS[family(cmosName)];
   if (!settings)
     throw new Error(`No CMOS settings for ${cmosName}`);
@@ -201,6 +204,8 @@ export function makeCmos(cmosName, {bootFs = null, year = null} = {}) {
     writeCmos(cmos, CMOS.YEAR_LO, year % 100);
     writeCmos(cmos, CMOS.YEAR_HI, Math.floor(year / 100));
   }
+  if (screenPages)
+    writeCmos(cmos, CMOS.SCREEN_SIZE, screenPages);
   if (bootFs) {
     writeCmos(cmos, CMOS.FILESYSTEM, BOOT_FILESYSTEMS[bootFs]);
     writeCmos(cmos, CMOS.MISC_FLAGS, readCmos(cmos, CMOS.MISC_FLAGS) | MISC_FLAGS_BOOT);
