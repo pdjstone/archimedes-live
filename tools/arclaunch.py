@@ -163,6 +163,7 @@ class CMOS:
     PRINTER = 15; MISC_FLAGS = 16; NETFILER = 17; FILESWITCH = 28
     YEAR_LO = 128; YEAR_HI = 129; DUMP_FORMAT = 132; MONITOR = 133
     FONT_SIZE = 134; ADFS_DRIVES = 135; ADFS_STEP = 136; ADFS_BUFFERS = 137
+    SCREEN_SIZE = 143
     CDROMFS = 138; TIMEZONE = 139; DESKTOP_FEATURES = 140; SELECTED_PRINTER = 141
     RMA_SIZE = 146; SPRITE_SIZE = 147; SOUND_DEFAULT = 148; LANGUAGE = 185
     COUNTRY = 186; MOUSE_STEP = 194; SYSTEM_FLAGS = 195; MODE = 196
@@ -223,7 +224,14 @@ def _physical(logical):
     return (logical + 0x40) & 0xff if logical < 0xc0 else logical - 0xb0
 
 
-def make_cmos(name, boot_fs=None, year=None):
+def screen_size_pages(c, name):
+    """As screenSizePages in frontend/worker/machine-setup.js"""
+    if cmos_family(name) != 'riscos3' or int(c['mem_size']) < 4096:
+        return 0
+    return 320 // 32
+
+
+def make_cmos(name, boot_fs=None, year=None, screen_pages=0):
     settings = CMOS_SETTINGS[cmos_family(name)]
     cmos = bytearray(256)
 
@@ -235,6 +243,8 @@ def make_cmos(name, boot_fs=None, year=None):
     if year:
         write(CMOS.YEAR_LO, year % 100)
         write(CMOS.YEAR_HI, year // 100)
+    if screen_pages:
+        write(CMOS.SCREEN_SIZE, screen_pages)
     if boot_fs:
         write(CMOS.FILESYSTEM, BOOT_FILESYSTEMS[boot_fs])
         write(CMOS.MISC_FLAGS, cmos[_physical(CMOS.MISC_FLAGS)] | MISC_FLAGS_BOOT)
@@ -481,7 +491,7 @@ def main():
     (arc / 'configs' / f'{config}.cfg').write_text(machine_config_file(c, disc or ''))
     (arc / 'cmos').mkdir(exist_ok=True)
     (arc / 'cmos' / f'{config}.{cmos}.cmos.bin').write_bytes(
-        make_cmos(cmos, boot_fs, rom_year(c['rom_set'])))
+        make_cmos(cmos, boot_fs, rom_year(c["rom_set"]), screen_size_pages(c, cmos)))
     set_global_option(arc / 'arc.cfg', 'sound_filter', meta.get('sound-filter', 0))
     print(f'config {config}' + (f', disc {disc.name} in drive 0' if disc else ''))
     if 'ff-ms' in meta:

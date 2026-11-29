@@ -71,8 +71,20 @@ export function putCmosFile(machineConfig) {
     bootFs = null;
   }
   let year = romYear(machineConfig.getOs());
-  console.log(`cmos path=${cmosPath} cmos name=${cmosName} boot=${bootFs ?? 'none'} year=${year}`);
-  putDataAtPath(makeCmos(cmosName, {bootFs, year}), cmosPath);
+  let screenPages = screenSizePages(machineConfig, cmosName);
+  console.log(`cmos path=${cmosPath} cmos name=${cmosName} boot=${bootFs ?? 'none'} year=${year} screen=${screenPages}`);
+  putDataAtPath(makeCmos(cmosName, {bootFs, year, screenPages}), cmosPath);
+}
+
+/*With ScreenSize 0 the screen only gets what the boot mode needs (160K), and
+  outside the desktop it can't grow: the free memory belongs to the program
+  running (e.g. BASIC), so MODE 28 (300K) and 31 (240K) give "Bad screen mode".
+  Machines with 4MB or more reserve 320K, enough for every mode. Only RISC OS 3,
+  where the CMOS location has been checked. Their pages are 32K*/
+function screenSizePages(machineConfig, cmosName) {
+  if (!cmosName.startsWith('riscos3') || machineConfig.getMemory() < 4096)
+    return 0;
+  return 320 / 32;
 }
 
 
