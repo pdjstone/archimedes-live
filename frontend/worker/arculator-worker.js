@@ -136,12 +136,7 @@ expose({
     await machineChange.catch(() => {}); // whoever asked for it reports a failure
     if (!basicMachineConfig)
       throw new Error("The emulator hasn't booted into BASIC");
-    // The quick reset reloads this, undoing any *Configure
-    putCmosFile(basicMachineConfig);
-    arc_quick_reset();
-    // After the reset, which flushes and closes the files the old program had open
-    putBasicProgram(prog);
-    skipToProgram(arc_get_emulation_ms);
+    bootBasic(prog);
   },
   loadSoftware: softwareId => whilePaused(() => loadFromSoftwareCatalogue(softwareId)),
   // A File from the software browser's upload button, drag and drop or
@@ -371,9 +366,7 @@ async function loadMachineConfig(_opts=null) {
   await putExtnRom(machineConfig);
   
   if (opts.basic) {
-    console.log('UI: create BASIC !boot');
-    putBasicProgram(opts.basicProg ?? '');
-    basicMachineConfig = machineConfig;
+    basicMachineConfig = machineConfig; // startFastForward boots it
   } else if (autoboot && !opts.basic) {
     console.log('UI: create !boot:' + autoboot);
     createHostfsBootFile(autoboot, FILETYPE_DESKTOP);
@@ -385,10 +378,25 @@ async function loadMachineConfig(_opts=null) {
 /*Fast-forward a machine that has just been reset: as far as it was told to,
   or if it's to run a BASIC program, until that starts*/
 function startFastForward(machineConfig, opts) {
-  if (opts.basic && opts.fastForward === undefined)
-    skipToProgram(arc_get_emulation_ms);
+  if (opts.basic)
+    bootBasic(opts.basicProg ?? '', opts.fastForward === undefined ? null : machineConfig.fastForward);
   else if (machineConfig.fastForward)
     arc_fast_forward(machineConfig.fastForward);
+}
+
+/*Boot the BASIC machine into prog, with a quick reset (no power-on self
+  test), and fast-forward until it starts, or for fastForward ms if that's
+  given. Used for the first boot, a change of machine and the editor's Run*/
+function bootBasic(prog, fastForward = null) {
+  // The quick reset reloads this, undoing any *Configure
+  putCmosFile(basicMachineConfig);
+  arc_quick_reset();
+  // After the reset, which flushes and closes the files the old program had open
+  putBasicProgram(prog);
+  if (fastForward === null)
+    skipToProgram(arc_get_emulation_ms);
+  else if (fastForward)
+    arc_fast_forward(fastForward);
 }
 
 function arc_set_display_mode(display_mode) {

@@ -408,8 +408,11 @@ How it works, which is also how to do it by hand:
   a HostFS `!Boot,ffe` (a Command file, run with `*Exec`) that does
   `*BASIC -chain` of the text saved as `BasicProg`. All of the text is
   program, so prompt-only commands such as `NEW` and `AUTO` don't work there.
-- The editor's Run doesn't use F1. It puts the CMOS file back, does
-  `arc_quick_reset` and boots into the new program, so nothing in RAM is kept.
+- The first boot and the editor's Run both go through `bootBasic` in
+  `frontend/worker/arculator-worker.js`: it puts the CMOS file back, does
+  `arc_quick_reset` (a reset without IOC's power-on flag, so RISC OS skips
+  its power-on self-test) and boots into the program, so nothing in RAM is
+  kept. Run doesn't use F1.
 - To run more code without rebooting, have that program set F1 with a line
   `*KEY1 *!boot|M` (the page doesn't set it). Once it has ended, write a new
   `/hostfs/!Boot,ffe` with `arcFS.write` and press F1. Being *Exec'd, its
